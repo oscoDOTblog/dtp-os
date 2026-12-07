@@ -24,7 +24,7 @@ Click the extension icon for the tool launcher (favorites pin tools to the top):
 |------|----------------|
 | **Copy Section** | Copy a page region as Markdown or plain text; also via right-click or the in-page button |
 | **Emojis** | Searchable emoji grid; click to copy |
-| **YouTube Playlist** | Channel URL/`UC…` ID → uploads playlist (`UU…`); copy or open |
+| **YouTube Playlist** | Generate uploads playlist links and enable the custom watch-page panel with reverse playback |
 | **Video Downloader** | Paste a social URL; download via sway-sls Lambda + signed S3 |
 | **Cloudflare Docker** | `docker run …` → insert `-d --restart unless-stopped` |
 | **Currency Converter** | Live ECB rates via Frankfurter |
@@ -35,6 +35,8 @@ Click the extension icon for the tool launcher (favorites pin tools to the top):
 | **Bandcamp Streamer** | Continuous streaming from Bandcamp feeds, collections, wishlists, and artist pages; remappable hotkeys |
 
 **Colors** is listed as coming soon.
+
+To use reverse playback, open **YouTube Playlist** in the toolbar or new-tab Settings, turn on **Custom YouTube playlist panel**, and refresh any open YouTube tabs. **Reverse order** appears on desktop playlist watch pages.
 
 ### Other
 

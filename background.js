@@ -4,6 +4,11 @@ import { syncEmojiAutocompleteRegistration } from "./js/lib/emojiAutocompleteReg
 import { getEmojiAutocompleteEnabled } from "./js/lib/emojiAutocompleteSettings.js";
 import { syncBandcampStreamerRegistration } from "./js/lib/bandcampStreamerRegistration.js";
 import { getBandcampStreamerEnabled } from "./js/lib/bandcampStreamerSettings.js";
+import {
+  getYoutubeWatchPlaylistEnabled,
+  syncYoutubeWatchPlaylistRegistration,
+  YOUTUBE_WATCH_PLAYLIST_KEY,
+} from "./js/lib/youtubeWatchPlaylistRegistration.js";
 import { downloadBandcampTrack, stageBandcampTrack, downloadBandcampZip } from "./js/lib/bandcampDownload.js";
 import {
   COPY_SECTION_CSS_FILE,
@@ -49,6 +54,7 @@ async function syncAllContentScriptsFromStorage() {
     syncEmojiAutocompleteFromStorage(),
     syncCopySectionFromStorage(),
     syncBandcampStreamerFromStorage(),
+    getYoutubeWatchPlaylistEnabled().then(syncYoutubeWatchPlaylistRegistration),
   ]);
 }
 
@@ -158,6 +164,24 @@ chrome.contextMenus?.onClicked?.addListener((info, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === "dtp-youtube-watch-playlist-set" && typeof message.enabled === "boolean") {
+    (async () => {
+      try {
+        await syncYoutubeWatchPlaylistRegistration(message.enabled);
+        try {
+          await chrome.storage.local.set({ [YOUTUBE_WATCH_PLAYLIST_KEY]: message.enabled });
+        } catch (error) {
+          await syncYoutubeWatchPlaylistRegistration(await getYoutubeWatchPlaylistEnabled());
+          throw error;
+        }
+        sendResponse({ ok: true });
+      } catch (error) {
+        sendResponse({ ok: false, error: error.message });
+      }
+    })();
+    return true;
+  }
+
   if (message?.type === "dtp-bandcamp-download") {
     downloadBandcampTrack(message, sender).then(
       () => sendResponse({ ok: true }),
