@@ -109,11 +109,9 @@ export async function hasCookiesPermission() {
   return chrome.permissions.contains({ permissions: [COOKIES_PERMISSION] });
 }
 
-export async function requestCookiesPermission() {
-  const already = await hasCookiesPermission();
-  if (already) {
-    return true;
-  }
+// Call request() synchronously: Firefox drops the user gesture after any
+// await, and request() already resolves true when the permission is held.
+export function requestCookiesPermission() {
   return chrome.permissions.request({ permissions: [COOKIES_PERMISSION] });
 }
 

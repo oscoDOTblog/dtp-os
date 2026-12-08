@@ -1,7 +1,33 @@
 const OFFSCREEN_PAGE = "bandcamp-download.html";
 let offscreenSetup;
+let backgroundFrame;
+
+// Firefox has no chrome.offscreen, but its MV3 background is an event page
+// with a DOM, so the same tagging page runs in a hidden iframe there. It is
+// a separate frame, so the runtime.sendMessage round-trips below still work.
+function ensureBackgroundFrame() {
+  backgroundFrame ??= new Promise((resolve, reject) => {
+    const frame = document.createElement("iframe");
+    frame.addEventListener("load", () => resolve(), { once: true });
+    frame.addEventListener(
+      "error",
+      () => {
+        frame.remove();
+        backgroundFrame = undefined;
+        reject(new Error("Could not load the Bandcamp tagging frame"));
+      },
+      { once: true }
+    );
+    frame.src = chrome.runtime.getURL(OFFSCREEN_PAGE);
+    (document.body || document.documentElement).appendChild(frame);
+  });
+  return backgroundFrame;
+}
 
 function ensureOffscreenPage() {
+  if (!chrome.offscreen) {
+    return ensureBackgroundFrame();
+  }
   offscreenSetup ??= (async () => {
     const url = chrome.runtime.getURL(OFFSCREEN_PAGE);
     const documents = chrome.runtime.getContexts

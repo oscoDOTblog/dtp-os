@@ -1,6 +1,6 @@
 # dtp-os
 
-Manifest V3 Chromium extension: custom new-tab home plus a toolbar popup of browser tools. Forked from [buildspace-os](https://github.com/buildspace/buildspace-os), with Opera/shared-start-page fixes and a growing tool set.
+Manifest V3 extension for Chromium browsers and Firefox: custom new-tab home plus a toolbar popup of browser tools. Forked from [buildspace-os](https://github.com/buildspace/buildspace-os), with Opera/shared-start-page fixes and a growing tool set.
 
 No build step — load the folder unpacked. Cursor skills for UI guidance live under `.cursor/skills/` (`coss`, `coss-particles`, `frontend-design`); styling stays vanilla CSS via `css/tokens.css`.
 
@@ -72,6 +72,41 @@ Click the toolbar icon to open the tool list.
 - [Wallpapers](docs/wallpapers.md) — upload, shuffle, limits
 - [Wishlist](docs/wishlist.md) — planned work
 
+## Firefox
+
+The same folder loads in Firefox 140+ — one `manifest.json` serves both browsers (Chrome reads `background.service_worker`, Firefox reads `background.scripts`). Bandcamp MP3 tagging/ZIP runs in a hidden iframe on Firefox's background page instead of Chrome's offscreen document.
+
+### Quick load (temporary)
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on…** and pick `manifest.json` in this folder.
+3. Open a new tab and choose **Keep changes** when Firefox asks about the new-tab page.
+
+Temporary add-ons are removed when Firefox quits; click **Reload** on that page after editing code.
+
+### Dev loop with web-ext
+
+```sh
+npx web-ext run      # launches a fresh Firefox profile with the extension, auto-reloads on save
+npx web-ext lint     # validates the manifest/code for Firefox
+```
+
+### Permanent install
+
+Release Firefox only keeps signed add-ons. Sign it once as **unlisted** (self-distributed, not on the public store):
+
+1. Create API credentials at addons.mozilla.org → **Developer Hub → Manage API Keys**.
+2. Run `npx web-ext sign --channel=unlisted --api-key=… --api-secret=…`.
+3. Drag the `.xpi` from `web-ext-artifacts/` onto Firefox (or open it via `about:addons` → gear → **Install Add-on From File…**).
+
+Bump `version` in `manifest.json` before each re-sign. Alternative: Firefox Developer Edition/Nightly with `xpinstall.signatures.required` set to `false` in `about:config` can install an unsigned `npx web-ext build` zip.
+
+### Firefox notes
+
+- If a tool doesn't inject on some site, check `about:addons` → dtp-os → **Permissions** and allow access to all websites.
+- Granting the optional **cookies** permission (VideoDL Cookies) can close the popup when Firefox shows its prompt; reopen it and click again — the grant sticks.
+- `browser_specific_settings.gecko.data_collection_permissions` declares `none` (data only goes to your own endpoints / loopback). Revisit it before any public AMO listing.
+
 ## Browser support
 
-Works on Chrome, Edge, and other Chromium browsers (including Opera via the shared-start redirect). Not validated for Firefox.
+Works on Chrome, Edge, and other Chromium browsers (including Opera via the shared-start redirect), and Firefox 140+ (see [Firefox](#firefox)).
