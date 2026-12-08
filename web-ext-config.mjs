@@ -3,6 +3,8 @@
 export default {
   ignoreFiles: [
     ".agents",
+    ".github",
+    "updates-branch",
     ".cursorrules",
     "docs",
     "web-ext-artifacts",

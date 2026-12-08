@@ -1,13 +1,27 @@
-# Firefox: one-time setup for an unlisted (self-distributed) build
+# Firefox: unlisted builds and automated dev releases
 
 Release Firefox only keeps **signed** add-ons installed. An **unlisted** add-on is signed by Mozilla but never appears on addons.mozilla.org (AMO): you get a `.xpi` file and install it yourself. Review is automated, so signing normally takes seconds to a couple of minutes.
 
+Signing is automated: **every push to `dev` produces a signed build**, publishes it as a GitHub pre-release, and installed copies update themselves. You do the one-time setup below, install once, and from then on `git push` is the deploy.
+
 For quick testing without signing, see [Firefox in the README](../README.md#firefox) (`about:debugging` temporary load or `npx web-ext run`).
 
-## Prerequisites
+## How it works
 
-- Firefox 140 or newer (the manifest's `strict_min_version`)
-- Node.js with `npx` (for Mozilla's [`web-ext`](https://github.com/mozilla/web-ext) CLI; nothing gets added to the repo)
+```
+git push (dev)
+  └─ .github/workflows/firefox-dev-release.yml
+       1. version  = manifest base (x.y.z) + "." + run number  → e.g. 1.2.0.57
+       2. web-ext lint, build (Chrome zip), sign --channel=unlisted
+       3. GitHub pre-release v1.2.0.57 with dtp-os-1.2.0.57.xpi + dtp-os-chrome-1.2.0.57.zip
+       4. updates.json on the `updates` branch → points at the new .xpi
+Installed Firefox
+  └─ polls browser_specific_settings.gecko.update_url (≈ daily) → upgrades in place
+```
+
+- **The repo's `manifest.json` keeps the base version** (`1.2.0`). CI writes the 4-part version into the packaged copy only, so nothing is committed back to `dev`. Edit the base by hand for real version bumps (`1.2.0` → `1.3.0`); keep it `x.y.z` or the workflow fails.
+- **Skipped for docs-only pushes** (`docs/**`, `*.md`). Run it manually from **Actions → Firefox dev release → Run workflow**.
+- **Releases are public** (the repo is public). Anyone with an installed copy gets the same updates.
 
 ## One-time setup
 
@@ -21,71 +35,80 @@ For quick testing without signing, see [Firefox in the README](../README.md#fire
 1. Open <https://addons.mozilla.org/developers/addon/api/key/> (**Developer Hub → Tools → Manage API Keys**).
 2. Click **Generate new credentials**.
 3. Copy both values:
-   - **JWT issuer** → your API key (looks like `user:12345678:123`)
-   - **JWT secret** → your API secret (a long hex string; shown once)
+   - **JWT issuer** → API key (looks like `user:12345678:123`)
+   - **JWT secret** → API secret (a long hex string; shown once)
 
-### 3. Store the credentials outside the repo
+### 3. Add them as GitHub repository secrets
 
-Never commit these. Add them to your shell profile (e.g. `~/.zshrc`) or a password manager:
+On GitHub: **Settings → Secrets and variables → Actions → New repository secret**, add:
 
-```sh
-export WEB_EXT_API_KEY="user:12345678:123"
-export WEB_EXT_API_SECRET="…"
-```
+| Name | Value |
+|---|---|
+| `WEB_EXT_API_KEY` | JWT issuer |
+| `WEB_EXT_API_SECRET` | JWT secret |
 
-`web-ext` reads these variables automatically, so they never need to be typed on the command line. Reload your shell (`source ~/.zshrc`) afterwards.
-
-### 4. (Optional) Lint before the first upload
-
-From the repo root:
+Or with the GitHub CLI from the repo root (prompts for each value, so nothing lands in shell history):
 
 ```sh
-npx web-ext lint
+gh secret set WEB_EXT_API_KEY
+gh secret set WEB_EXT_API_SECRET
 ```
 
-Warnings (e.g. the Chrome-only `offscreen` permission, `innerHTML` use) are fine for an unlisted build. **Errors** must be fixed before AMO will sign.
+Secrets are never exposed to pull requests from forks, and the workflow only runs for this repository.
 
-## Sign and install
+### 4. Trigger the first build
 
-From the repo root:
+Push to `dev`, or run the workflow manually (**Actions → Firefox dev release → Run workflow**, branch `dev`). The first successful run:
 
-```sh
-npx web-ext sign --channel=unlisted
-```
+- registers the add-on ID `dtp-os@dtp-os` (`browser_specific_settings.gecko.id`) to your AMO account. **Never change this ID**, or Firefox treats later builds as a different add-on;
+- creates the `updates` branch holding `updates.json`.
 
-- `web-ext` packages the folder (skipping the dev files listed in `web-ext-config.mjs`), uploads it, waits for the automated review, and downloads the signed file to `web-ext-artifacts/` (git-ignored).
-- The **first** upload registers the add-on ID `dtp-os@dtp-os` (from `browser_specific_settings.gecko.id` in `manifest.json`) to your AMO account. Keep that ID unchanged forever, or Firefox will treat future builds as a different add-on.
+### 5. Install once
 
-Install the result:
+**Firefox desktop**
 
-1. Drag the `.xpi` from `web-ext-artifacts/` onto a Firefox window, **or** open `about:addons` → gear icon → **Install Add-on From File…**.
-2. Approve the permissions prompt.
+1. Open the repo's **Releases** page and download `dtp-os-<version>.xpi` from the newest pre-release.
+2. Drag it onto a Firefox window, **or** open `about:addons` → gear icon → **Install Add-on From File…**, and approve the permissions prompt.
 3. Open a new tab and choose **Keep changes** so the dtp-os new-tab page applies.
 4. In `about:addons` → **dtp-os** → **Permissions**, confirm access to all websites is on (needed for Copy Section, Emoji Autocomplete, Bandcamp, Twitch, and YouTube tools).
 
-## Releasing updates
+**Firefox for Android** (142+)
 
-1. Bump `version` in `manifest.json` (e.g. `1.2.0` → `1.2.1`). AMO rejects any version number it has already seen, even one that failed review.
-2. Commit, then run `npx web-ext sign --channel=unlisted` again.
-3. Install the new `.xpi` the same way. Firefox upgrades in place and keeps your settings and wallpapers.
+1. Download the same `.xpi` on the phone.
+2. **Settings → About Firefox**, tap the Firefox logo 5 times to unlock the debug menu, go back to Settings, and use **Install extension from file**. If that option is missing on your release channel, use Firefox Nightly.
+3. Android has no new-tab override or right-click menus; the toolbar tools are under **⋮ menu → Extensions → dtp-os**.
 
-Unlisted builds don't auto-update unless you host an update manifest and add `browser_specific_settings.gecko.update_url`. For a personal install, reinstalling by hand is simpler.
+**Chrome** is unchanged: keep loading the repo folder unpacked and `git pull`, or unzip `dtp-os-chrome-<version>.zip` from a release and **Load unpacked**. Unpacked Chrome extensions don't auto-update.
+
+## Updates
+
+After the first install there's nothing to do: Firefox checks `update_url` about once a day. To pull the newest build immediately: `about:addons` → gear icon → **Check for Updates**.
+
+To confirm what's live, open the raw update manifest:
+<https://raw.githubusercontent.com/oscoDOTblog/dtp-os/updates/updates.json> (GitHub caches this for a few minutes).
+
+## Local signing (not needed day to day)
+
+Avoid it once CI is running. A locally signed build uses the repo's base version (`1.2.0`), which is *lower* than CI's `1.2.0.N`, and AMO rejects version numbers it has already seen. For local testing use `npx web-ext run` instead. If you ever must sign by hand, export the same credentials as `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET` in your shell and run `npx web-ext sign --channel=unlisted`.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| `sign` times out or says the version is **awaiting review** | A submission was flagged for manual review (most likely trigger: the vendored Twitch ad-block engine). Wait for the email from AMO, or download the signed file later from the Developer Hub. The command can be re-run once approved. |
-| `Version … already exists` | Bump `version` in `manifest.json`. |
-| `Duplicate add-on ID found` | The `gecko.id` is registered to another account. Change it once (e.g. `dtp-os@<your-handle>`) and keep it from then on. |
-| Missing `data_collection_permissions` error | Already set in `manifest.json` (`required: ["none"]`). Revisit before any public listing. |
-| Unauthorized / 401 | Check that `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET` are exported in the current shell, or generate fresh credentials. |
-| "This add-on could not be installed because it has not been verified" | You installed an unsigned zip from `web-ext build`. Use the signed `.xpi` from `web-ext sign`, or use Developer Edition / Nightly with `xpinstall.signatures.required = false`. |
+| Sign step times out / version **awaiting review** | AMO flagged the build for manual review (most likely trigger: the vendored Twitch ad-block engine). Wait for AMO's email. That run's release isn't published; the next push produces a new version. |
+| `Version … already exists` after **Re-run jobs** | A re-run reuses the same run number, so the version was already signed. Use **Run workflow** (new run number) or push again. |
+| Workflow fails on "manifest.json version must be x.y.z" | Keep `version` in `manifest.json` to three parts; CI adds the fourth. |
+| Workflow fails asking for secrets | Add `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET` (step 3). |
+| Unauthorized / 401 from AMO | Regenerate credentials on AMO and update both secrets. |
+| `Duplicate add-on ID found` | The `gecko.id` is taken by another account. Change it once (e.g. `dtp-os@<your-handle>`) in `manifest.json` and keep it from then on. |
+| Installed copy doesn't update | Check `about:addons` → **Check for Updates**, and that the installed version is lower than `updates.json`'s. Builds installed before `update_url` was added never auto-update; reinstall once from a release. |
+| "This add-on could not be installed because it has not been verified" | You installed an unsigned zip (e.g. the Chrome zip, or `web-ext build`). Use the signed `.xpi`. |
 
 ## How the Firefox build differs from Chrome
 
-The same folder serves both browsers. See the commit that added Firefox support for details:
+The same folder serves both browsers:
 
 - **Background:** Chrome reads `background.service_worker`; Firefox reads `background.scripts` (a DOM-backed event page).
 - **Bandcamp MP3 tagging / album ZIP:** Chrome uses an offscreen document; Firefox loads `bandcamp-download.html` in a hidden iframe on the background page (`js/lib/bandcampDownload.js`).
 - **Optional cookies permission:** requested synchronously from the click so Firefox keeps the user gesture (`js/lib/videodlCookieSync.js`).
+- **Firefox-only manifest keys** (`browser_specific_settings`: add-on ID, minimum versions, `update_url`, data-collection declaration) are ignored by Chrome.

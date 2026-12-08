@@ -70,7 +70,7 @@ Click the toolbar icon to open the tool list.
 
 - [Architecture](docs/architecture.md) — internals, permissions, layout
 - [Wallpapers](docs/wallpapers.md) — upload, shuffle, limits
-- [Firefox](docs/firefox.md) — one-time unlisted signing setup and updates
+- [Firefox](docs/firefox.md) — automated dev releases, one-time signing setup, desktop/Android install
 - [Wishlist](docs/wishlist.md) — planned work
 
 ## Firefox
@@ -92,15 +92,9 @@ npx web-ext run      # launches a fresh Firefox profile with the extension, auto
 npx web-ext lint     # validates the manifest/code for Firefox
 ```
 
-### Permanent install
+### Permanent install (auto-updating)
 
-Release Firefox only keeps signed add-ons. Sign it as **unlisted** (self-distributed, not on the public store). Full one-time setup: [docs/firefox.md](docs/firefox.md).
-
-1. Create API credentials at addons.mozilla.org → **Developer Hub → Manage API Keys**.
-2. Run `npx web-ext sign --channel=unlisted --api-key=… --api-secret=…`.
-3. Drag the `.xpi` from `web-ext-artifacts/` onto Firefox (or open it via `about:addons` → gear → **Install Add-on From File…**).
-
-Bump `version` in `manifest.json` before each re-sign. Alternative: Firefox Developer Edition/Nightly with `xpinstall.signatures.required` set to `false` in `about:config` can install an unsigned `npx web-ext build` zip.
+Every push to `dev` signs an unlisted build and publishes it as a GitHub pre-release ([workflow](.github/workflows/firefox-dev-release.yml)). Install the newest `dtp-os-<version>.xpi` from **Releases** once (drag it onto Firefox); after that Firefox updates itself. One-time AMO/secrets setup and Android install: [docs/firefox.md](docs/firefox.md).
 
 ### Firefox notes
 
