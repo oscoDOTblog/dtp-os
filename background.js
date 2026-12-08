@@ -5,8 +5,7 @@ import { getEmojiAutocompleteEnabled } from "./js/lib/emojiAutocompleteSettings.
 import { syncBandcampStreamerRegistration } from "./js/lib/bandcampStreamerRegistration.js";
 import { getBandcampStreamerEnabled } from "./js/lib/bandcampStreamerSettings.js";
 import {
-  getYoutubeWatchPlaylistEnabled,
-  syncYoutubeWatchPlaylistRegistration,
+  syncYoutubeWatchPlaylistFromStorage,
   YOUTUBE_WATCH_PLAYLIST_KEY,
 } from "./js/lib/youtubeWatchPlaylistRegistration.js";
 import { downloadBandcampTrack, stageBandcampTrack, downloadBandcampZip } from "./js/lib/bandcampDownload.js";
@@ -54,7 +53,7 @@ async function syncAllContentScriptsFromStorage() {
     syncEmojiAutocompleteFromStorage(),
     syncCopySectionFromStorage(),
     syncBandcampStreamerFromStorage(),
-    getYoutubeWatchPlaylistEnabled().then(syncYoutubeWatchPlaylistRegistration),
+    syncYoutubeWatchPlaylistFromStorage(),
   ]);
 }
 
@@ -106,6 +105,12 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     const enabled = changes.bandcampStreamerEnabled.newValue === true;
     syncBandcampStreamerRegistration(enabled).catch((err) => {
       console.error("Bandcamp Streamer storage sync failed:", err);
+    });
+  }
+
+  if (changes[YOUTUBE_WATCH_PLAYLIST_KEY]) {
+    syncYoutubeWatchPlaylistFromStorage().catch((err) => {
+      console.error("YouTube playlist storage sync failed:", err);
     });
   }
 
@@ -164,24 +169,6 @@ chrome.contextMenus?.onClicked?.addListener((info, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message?.type === "dtp-youtube-watch-playlist-set" && typeof message.enabled === "boolean") {
-    (async () => {
-      try {
-        await syncYoutubeWatchPlaylistRegistration(message.enabled);
-        try {
-          await chrome.storage.local.set({ [YOUTUBE_WATCH_PLAYLIST_KEY]: message.enabled });
-        } catch (error) {
-          await syncYoutubeWatchPlaylistRegistration(await getYoutubeWatchPlaylistEnabled());
-          throw error;
-        }
-        sendResponse({ ok: true });
-      } catch (error) {
-        sendResponse({ ok: false, error: error.message });
-      }
-    })();
-    return true;
-  }
-
   if (message?.type === "dtp-bandcamp-download") {
     downloadBandcampTrack(message, sender).then(
       () => sendResponse({ ok: true }),

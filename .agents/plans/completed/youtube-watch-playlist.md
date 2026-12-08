@@ -11,8 +11,10 @@ Add an opt-in dtp-os panel on desktop YouTube watch pages with an active playlis
 ## Implementation
 
 - Use the existing MV3 content-script registration helper. Register on desktop YouTube so the panel also mounts when a watch page opens through in-page navigation. The switch is available from the popup's YouTube Playlist tool and new-tab Settings. Refresh open YouTube tabs after changing it.
+- The settings page registers the script directly. The service worker reconciles the saved preference if the popup closes before registration finishes. A failed registration restores the previous preference and shows the browser's error.
 - Keep the watch-page playback adapter isolated from panel rendering. Use the current playlist entry's position to distinguish duplicate video IDs. Retain native navigation endpoints and actions. Schedule playlist updates independently of animation frames so playback can advance in background tabs.
 - Leave YouTube's panel available when its playlist data or playback hooks are unavailable. **YouTube controls** opens the native panel for playlist actions. A row's action button opens its native menu.
+- Use icon buttons with accessible names and hover hints.
 - Reverse the loaded window of long playlists. Use original navigation endpoints for adjoining items, track progress against the playlist's full length, and only wrap when the destination at the opposite end is known.
 
 ## Verification

@@ -1,5 +1,8 @@
 import { createCossSwitchField, setCossSwitchChecked } from "./lib/cossSwitch.js";
-import { getYoutubeWatchPlaylistEnabled } from "./lib/youtubeWatchPlaylistRegistration.js";
+import {
+  getYoutubeWatchPlaylistEnabled,
+  setYoutubeWatchPlaylistEnabled,
+} from "./lib/youtubeWatchPlaylistRegistration.js";
 
 export function createYoutubeWatchPlaylistSettingsPanel({ id, setStatus }) {
   const panel = document.createElement("section");
@@ -12,15 +15,12 @@ export function createYoutubeWatchPlaylistSettingsPanel({ id, setStatus }) {
     async onChange(enabled) {
       setDisabled(true);
       try {
-        const result = await chrome.runtime.sendMessage({
-          type: "dtp-youtube-watch-playlist-set",
-          enabled,
-        });
-        if (!result?.ok) throw new Error(result?.error || "Could not update YouTube playlist settings.");
+        await setYoutubeWatchPlaylistEnabled(enabled);
         setStatus?.("Refresh open YouTube tabs to apply the change.");
       } catch (error) {
-        setCossSwitchChecked(control, !enabled);
-        setStatus?.(error.message, true);
+        const stored = await getYoutubeWatchPlaylistEnabled().catch(() => !enabled);
+        setCossSwitchChecked(control, stored);
+        setStatus?.(error?.message || String(error), true);
       } finally {
         setDisabled(false);
       }
@@ -33,7 +33,7 @@ export function createYoutubeWatchPlaylistSettingsPanel({ id, setStatus }) {
       setCossSwitchChecked(control, enabled);
       setDisabled(false);
     })
-    .catch((error) => setStatus?.(error.message, true));
+    .catch((error) => setStatus?.(error?.message || String(error), true));
 
   panel.append(field);
   return panel;

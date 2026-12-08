@@ -60,14 +60,27 @@ ytd-playlist-panel-renderer[data-dtp-playlist-replaced] {
 
 .dtp-yt-button {
   appearance: none;
-  min-height: 32px;
-  padding: 4px 8px;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  padding: 0;
   border: 1px solid var(--dtp-yt-border);
   border-radius: 6px;
   background: var(--dtp-yt-bg);
   color: var(--dtp-yt-fg);
-  font: 550 12px/1.3 system-ui, sans-serif;
   cursor: pointer;
+}
+
+.dtp-yt-button svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .dtp-yt-button:hover:not(:disabled) {
@@ -197,9 +210,11 @@ ytd-playlist-panel-renderer + .dtp-yt-button {
 }
 
 .dtp-yt-actions {
-  min-width: 32px;
-  padding: 0;
+  width: 32px;
   border-color: transparent;
   background: transparent;
-  font-size: 19px;
+}
+
+.dtp-yt-actions svg {
+  stroke-width: 3;
 }

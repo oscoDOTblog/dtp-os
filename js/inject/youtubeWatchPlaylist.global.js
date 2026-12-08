@@ -230,6 +230,19 @@
 
   // dtp-os panel
 
+  const loopIcon = "m17 2 4 4-4 4 M3 11v-1a4 4 0 0 1 4-4h14 M7 22l-4-4 4-4 M21 13v1a4 4 0 0 1-4 4H3";
+  const icons = {
+    loop: loopIcon,
+    loopOne: loopIcon + " M11 10h1v4",
+    shuffle: "M2 18h1.5a4 4 0 0 0 3.3-1.7l6.1-8.6A4 4 0 0 1 16.2 6H22 M18 2l4 4-4 4 M2 6h1.9a4 4 0 0 1 3.6 2.2 M22 18h-5.9a4 4 0 0 1-3.3-1.8l-.5-.8 M18 14l4 4-4 4",
+    reverse: "M8 20V4 M4 8l4-4 4 4 M16 4v16 M12 16l4 4 4-4",
+    collapse: "m6 15 6-6 6 6",
+    expand: "m6 9 6 6 6-6",
+    youtube: "M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z M10 9l5 3-5 3z",
+    playlist: "M4 5h16 M4 10h16 M4 15h8 M4 20h8 M16 14l5 3-5 3z",
+    more: "M5 12h.01 M12 12h.01 M19 12h.01",
+  };
+
   function element(tag, className, text) {
     const node = document.createElement(tag);
     node.className = className;
@@ -237,11 +250,32 @@
     return node;
   }
 
-  function button(text, onClick, className = "dtp-yt-button") {
-    const node = element("button", className, text);
+  function describeButton(node, label) {
+    node.setAttribute("aria-label", label);
+    node.title = label;
+  }
+
+  function button(icon, label, onClick, className = "") {
+    const node = element("button", "dtp-yt-button");
+    if (className) node.classList.add(className);
     node.type = "button";
+    describeButton(node, label);
+    const namespace = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(namespace, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(namespace, "path");
+    path.setAttribute("d", icons[icon]);
+    svg.append(path);
+    node.append(svg);
     node.addEventListener("click", onClick);
     return node;
+  }
+
+  function updateButton(node, icon, label) {
+    if (node.title === label) return;
+    describeButton(node, label);
+    node.querySelector("path").setAttribute("d", icons[icon]);
   }
 
   function text(value) {
@@ -283,29 +317,31 @@
     const title = element("h2", "dtp-yt-title");
     const position = element("span", "dtp-yt-position");
     const controls = element("div", "dtp-yt-controls");
+    controls.setAttribute("role", "group");
+    controls.setAttribute("aria-label", "Playlist controls");
     const handle = {
       root, title, position, key: active.list,
       rows: element("ol", "dtp-yt-rows"),
       mode: element("div", "dtp-yt-mode"),
     };
-    const collapse = button("Collapse", () => {
+    const collapse = button("collapse", "Collapse playlist", () => {
       const prefs = preference(active.list);
       prefs.collapsed = !prefs.collapsed;
       reconcile();
     });
-    const loop = button("Loop", () => activate(handle.controls.loop));
-    const shuffle = button("Shuffle", () => {
+    const loop = button("loop", "Loop playlist", () => activate(handle.controls.loop));
+    const shuffle = button("shuffle", "Shuffle playlist", () => {
       setReverse(active.list, false);
       reconcile();
       activate(nativeShuffleControl());
     });
-    const reverse = button("Reverse order", () => {
+    const reverse = button("reverse", "Reverse order", () => {
       const prefs = preference(active.list);
       setReverse(active.list, !prefs.reversed);
       reconcile();
     });
-    const native = button("YouTube controls", () => showNative(), "dtp-yt-button dtp-yt-native");
-    const restore = button("Back to dtp-os playlist", () => {
+    const native = button("youtube", "Show YouTube playlist controls", () => showNative(), "dtp-yt-native");
+    const restore = button("playlist", "Back to dtp-os playlist", () => {
       nativeViewRoute = null;
       reconcile();
       title.focus();
@@ -357,8 +393,7 @@
     link.append(number, cover, description);
     row.append(link);
     if (item.menu) {
-      const actions = button("⋯", () => showNative(item), "dtp-yt-button dtp-yt-actions");
-      actions.setAttribute("aria-label", "Actions for " + title);
+      const actions = button("more", "Actions for " + title, () => showNative(item), "dtp-yt-actions");
       row.append(actions);
     }
     return row;
@@ -377,12 +412,14 @@
       : watch.rows.indexOf(watch.current) + 1;
     view.position.textContent = (reversed ? total - currentPosition + 1 : currentPosition) + " / " + total;
     view.body.hidden = prefs.collapsed;
-    view.collapse.textContent = prefs.collapsed ? "Expand" : "Collapse";
+    updateButton(view.collapse, prefs.collapsed ? "expand" : "collapse",
+      prefs.collapsed ? "Expand playlist" : "Collapse playlist");
     view.collapse.setAttribute("aria-expanded", String(!prefs.collapsed));
     view.controls = controls;
     view.loop.hidden = !controls.loop;
     view.shuffle.hidden = !controls.shuffle;
-    view.loop.textContent = controls.loopState === "PLAYLIST_LOOP_STATE_ONE" ? "Loop one" : "Loop";
+    const loopOne = controls.loopState === "PLAYLIST_LOOP_STATE_ONE";
+    updateButton(view.loop, loopOne ? "loopOne" : "loop", loopOne ? "Loop one video" : "Loop playlist");
     setPressed(view.loop, Boolean(controls.loopState && controls.loopState !== "PLAYLIST_LOOP_STATE_NONE"));
     setPressed(view.shuffle, controls.shuffled);
     setPressed(view.reverse, reversed);

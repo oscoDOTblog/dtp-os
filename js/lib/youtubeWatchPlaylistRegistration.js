@@ -7,7 +7,7 @@ export async function getYoutubeWatchPlaylistEnabled() {
   return settings[YOUTUBE_WATCH_PLAYLIST_KEY] === true;
 }
 
-export function syncYoutubeWatchPlaylistRegistration(enabled) {
+function syncYoutubeWatchPlaylistRegistration(enabled) {
   return syncRegisteredContentScript({
     id: "dtp-youtube-watch-playlist",
     enabled,
@@ -20,5 +20,25 @@ export function syncYoutubeWatchPlaylistRegistration(enabled) {
       allFrames: false,
       persistAcrossSessions: true,
     },
+  });
+}
+
+export function syncYoutubeWatchPlaylistFromStorage() {
+  return navigator.locks.request(YOUTUBE_WATCH_PLAYLIST_KEY, async () => {
+    await syncYoutubeWatchPlaylistRegistration(await getYoutubeWatchPlaylistEnabled());
+  });
+}
+
+export function setYoutubeWatchPlaylistEnabled(enabled) {
+  return navigator.locks.request(YOUTUBE_WATCH_PLAYLIST_KEY, async () => {
+    const previous = await getYoutubeWatchPlaylistEnabled();
+    // Persist first so the worker can finish registration if the popup closes.
+    await chrome.storage.local.set({ [YOUTUBE_WATCH_PLAYLIST_KEY]: enabled });
+    try {
+      await syncYoutubeWatchPlaylistRegistration(enabled);
+    } catch (error) {
+      await chrome.storage.local.set({ [YOUTUBE_WATCH_PLAYLIST_KEY]: previous });
+      throw error;
+    }
   });
 }
