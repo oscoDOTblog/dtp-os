@@ -105,7 +105,8 @@ jobs:
             echo "## Install"
             echo
             echo "- **Firefox (desktop/Android):** install \`dtp-os-${VERSION}.xpi\` once; later builds auto-update."
-            echo "- **Chrome:** unzip \`dtp-os-chrome-${VERSION}.zip\` and Load unpacked."
+            echo "- **Chrome (auto-updating):** install once from the Chrome Web Store — unlisted link in [docs/chrome.md](https://github.com/oscoDOTblog/dtp-os/blob/dev/docs/chrome.md)."
+            echo "- **Chrome (unpacked):** unzip \`dtp-os-chrome-${VERSION}.zip\` and Load unpacked."
           } > release-notes.md
 
           gh release create "v${VERSION}" \

@@ -46,7 +46,7 @@ To use reverse playback, open **YouTube Playlist** in the toolbar or new-tab Set
 
 ## Setup
 
-Takes about two minutes. No coding required.
+Takes about two minutes. No coding required. Just want the extension, not the repo? Grab `dtp-os-chrome-<version>.zip` from the newest [pre-release](https://github.com/oscoDOTblog/dtp-os/releases) and start at step 2 — or install once from the Chrome Web Store ([Chrome](#chrome)).
 
 ### 1. Download
 
@@ -71,6 +71,7 @@ Click the toolbar icon to open the tool list.
 - [Architecture](docs/architecture.md) — internals, permissions, layout
 - [Wallpapers](docs/wallpapers.md) — upload, shuffle, limits
 - [Firefox](docs/firefox.md) — automated dev releases, one-time signing setup, desktop/Android install
+- [Chrome](docs/chrome.md) — automated dev releases to the Chrome Web Store, one-time setup, install link
 - [Wishlist](docs/wishlist.md) — planned work
 
 ## Firefox
@@ -101,6 +102,17 @@ Every push to `dev` signs an unlisted build and publishes it as a GitHub pre-rel
 - If a tool doesn't inject on some site, check `about:addons` → dtp-os → **Permissions** and allow access to all websites.
 - Granting the optional **cookies** permission (VideoDL Cookies) can close the popup when Firefox shows its prompt; reopen it and click again — the grant sticks.
 - `browser_specific_settings.gecko.data_collection_permissions` declares `none` (data only goes to your own endpoints / loopback). Revisit it before any public AMO listing.
+
+## Chrome
+
+Unpacked copies (the Setup steps above) are the developer flow: they never auto-update and need Developer mode on. For everyone else, every push to `dev` also publishes an unlisted Chrome Web Store build ([workflow](.github/workflows/chrome-dev-release.yml)):
+
+1. Open the unlisted store link from [docs/chrome.md](docs/chrome.md) and click **Add to Chrome**.
+2. Done — installed copies update themselves with every push, like the Firefox flow.
+
+Prefer no store? Download `dtp-os-chrome-<version>.zip` from the newest [pre-release](https://github.com/oscoDOTblog/dtp-os/releases), unzip, and **Load unpacked** in `chrome://extensions`.
+
+The two release workflows run independently: a store failure never blocks the Firefox release, and vice versa. One-time store/API setup and troubleshooting: [docs/chrome.md](docs/chrome.md).
 
 ## Browser support
 

@@ -78,7 +78,7 @@ Push to `dev`, or run the workflow manually (**Actions → Firefox dev release �
 2. **Settings → About Firefox**, tap the Firefox logo 5 times to unlock the debug menu, go back to Settings, and use **Install extension from file**. If that option is missing on your release channel, use Firefox Nightly.
 3. Android has no new-tab override or right-click menus; the toolbar tools are under **⋮ menu → Extensions → dtp-os**.
 
-**Chrome** is unchanged: keep loading the repo folder unpacked and `git pull`, or unzip `dtp-os-chrome-<version>.zip` from a release and **Load unpacked**. Unpacked Chrome extensions don't auto-update.
+**Chrome** now has its own auto-updating channel: every push to `dev` also publishes an unlisted Chrome Web Store build — see [docs/chrome.md](chrome.md). Loading the repo folder unpacked or unzipping `dtp-os-chrome-<version>.zip` from a release still works, but those copies never auto-update.
 
 ## Updates
 
