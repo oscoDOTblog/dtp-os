@@ -80,17 +80,41 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
+          # Commit text goes through env (never inlined into the script).
+          # Push payloads list up to 20 commits; manual runs have none.
+          PUSH_COMMITS: ${{ toJSON(github.event.commits) }}
         run: |
+          # Title: version + subject line of the built commit.
+          full_subject=$(git log -1 --format=%s "$GITHUB_SHA")
+          subject="$full_subject"
+          if [ "${#subject}" -gt 90 ]; then subject="${subject:0:87}..."; fi
+          title="v${VERSION}: ${subject}"
+
+          # Notes: every commit in the push (oldest first), else just HEAD.
+          commits=$(printf '%s' "$PUSH_COMMITS" |
+            jq -r 'if type == "array" then .[] | "- \(.message | split("\n")[0]) (\(.id[0:7]))" else empty end' \
+            2>/dev/null || true)
+          if [ -z "$commits" ]; then
+            commits="- ${full_subject} (${GITHUB_SHA::7})"
+          fi
+          {
+            echo "## Changes"
+            echo
+            echo "$commits"
+            echo
+            echo "## Install"
+            echo
+            echo "- **Firefox (desktop/Android):** install \`dtp-os-${VERSION}.xpi\` once; later builds auto-update."
+            echo "- **Chrome:** unzip \`dtp-os-chrome-${VERSION}.zip\` and Load unpacked."
+          } > release-notes.md
+
           gh release create "v${VERSION}" \
             "web-ext-artifacts/dtp-os-${VERSION}.xpi" \
             "web-ext-artifacts/dtp-os-chrome-${VERSION}.zip" \
             --target "$GITHUB_SHA" \
             --prerelease \
-            --title "dtp-os ${VERSION} (dev)" \
-            --notes "Automated dev build from ${GITHUB_SHA::7}.
-
-          - **Firefox (desktop/Android):** install \`dtp-os-${VERSION}.xpi\` once; later builds auto-update.
-          - **Chrome:** unzip \`dtp-os-chrome-${VERSION}.zip\` and Load unpacked."
+            --title "$title" \
+            --notes-file release-notes.md
 
       # Firefox polls gecko.update_url (raw file on the 'updates' branch).
       # The branch is rewritten each run and only holds updates.json.
