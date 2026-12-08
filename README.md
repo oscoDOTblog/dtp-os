@@ -70,6 +70,7 @@ Click the toolbar icon to open the tool list.
 
 - [Architecture](docs/architecture.md) — internals, permissions, layout
 - [Wallpapers](docs/wallpapers.md) — upload, shuffle, limits
+- [Firefox](docs/firefox.md) — one-time unlisted signing setup and updates
 - [Wishlist](docs/wishlist.md) — planned work
 
 ## Firefox
@@ -93,7 +94,7 @@ npx web-ext lint     # validates the manifest/code for Firefox
 
 ### Permanent install
 
-Release Firefox only keeps signed add-ons. Sign it once as **unlisted** (self-distributed, not on the public store):
+Release Firefox only keeps signed add-ons. Sign it as **unlisted** (self-distributed, not on the public store). Full one-time setup: [docs/firefox.md](docs/firefox.md).
 
 1. Create API credentials at addons.mozilla.org → **Developer Hub → Manage API Keys**.
 2. Run `npx web-ext sign --channel=unlisted --api-key=… --api-secret=…`.
