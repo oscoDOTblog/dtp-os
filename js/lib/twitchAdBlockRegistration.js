@@ -13,6 +13,7 @@ export function syncTwitchAdBlockRegistration(enabled) {
       matches: TWITCH_MATCHES,
       runAt: "document_start",
       world: "MAIN",
+      allFrames: true,
       persistAcrossSessions: true,
     },
   });

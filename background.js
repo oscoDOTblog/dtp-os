@@ -1,5 +1,8 @@
 import { syncTwitchAdBlockRegistration } from "./js/lib/twitchAdBlockRegistration.js";
-import { getTwitchAdBlockEnabled } from "./js/lib/twitchAdBlockSettings.js";
+import {
+  getTwitchAdBlockEnabled,
+  setTwitchAdBlockEnabled,
+} from "./js/lib/twitchAdBlockSettings.js";
 import { syncEmojiAutocompleteRegistration } from "./js/lib/emojiAutocompleteRegistration.js";
 import { getEmojiAutocompleteEnabled } from "./js/lib/emojiAutocompleteSettings.js";
 import { syncBandcampStreamerRegistration } from "./js/lib/bandcampStreamerRegistration.js";
@@ -27,9 +30,28 @@ import {
 
 const FORM_INJECT_ENGINE_FILE = "js/inject/formInjectEngine.global.js";
 
-async function syncTwitchAdBlockFromStorage() {
-  const enabled = await getTwitchAdBlockEnabled();
-  await syncTwitchAdBlockRegistration(enabled);
+let twitchAdBlockSync = Promise.resolve();
+
+function syncTwitchAdBlock(requestedEnabled) {
+  const sync = twitchAdBlockSync.then(async () => {
+    const savedEnabled = await getTwitchAdBlockEnabled();
+    const enabled = requestedEnabled ?? savedEnabled;
+    await syncTwitchAdBlockRegistration(enabled);
+
+    if (enabled !== savedEnabled) {
+      try {
+        await setTwitchAdBlockEnabled(enabled);
+      } catch (err) {
+        await syncTwitchAdBlockRegistration(savedEnabled).catch((rollbackError) => {
+          console.error("Twitch Ad Block registration rollback failed:", rollbackError);
+        });
+        throw err;
+      }
+    }
+    return enabled;
+  });
+  twitchAdBlockSync = sync.catch(() => {});
+  return sync;
 }
 
 async function syncEmojiAutocompleteFromStorage() {
@@ -49,7 +71,7 @@ async function syncCopySectionFromStorage() {
 
 async function syncAllContentScriptsFromStorage() {
   await Promise.all([
-    syncTwitchAdBlockFromStorage(),
+    syncTwitchAdBlock(),
     syncEmojiAutocompleteFromStorage(),
     syncCopySectionFromStorage(),
     syncBandcampStreamerFromStorage(),
@@ -81,8 +103,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
 
   if (changes.twitchAdBlockEnabled) {
-    const enabled = changes.twitchAdBlockEnabled.newValue === true;
-    syncTwitchAdBlockRegistration(enabled).catch((err) => {
+    syncTwitchAdBlock().catch((err) => {
       console.error("Twitch Ad Block storage sync failed:", err);
     });
   }
@@ -211,22 +232,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message?.type === "dtp-twitch-adblock-sync") {
-    (async () => {
-      try {
-        const enabled =
-          typeof message.enabled === "boolean"
-            ? message.enabled
-            : await getTwitchAdBlockEnabled();
-        await syncTwitchAdBlockRegistration(enabled);
-        sendResponse({ ok: true });
-      } catch (err) {
-        sendResponse({
-          ok: false,
-          error: err?.message || String(err),
-        });
-      }
-    })();
-
+    const requestedEnabled =
+      typeof message.enabled === "boolean" ? message.enabled : undefined;
+    syncTwitchAdBlock(requestedEnabled).then(
+      (enabled) => sendResponse({ ok: true, enabled }),
+      (err) => sendResponse({ ok: false, error: err?.message || String(err) })
+    );
     return true;
   }
 
