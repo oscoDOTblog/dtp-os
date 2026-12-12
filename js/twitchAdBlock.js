@@ -6,25 +6,52 @@ import {
 } from "./lib/twitchAdBlockMeta.js";
 import { getTwitchAdBlockEnabled } from "./lib/twitchAdBlockSettings.js";
 import { checkForVaftUpdate } from "./lib/twitchAdBlockUpdateClient.js";
+import { getTwitchEmotesEnabled } from "./lib/twitchEmoteRegistration.js";
+import { mountTwitchVideoCatalogPanel } from "./twitchVideoCatalogPanel.js";
 
-function syncTwitchAdBlockInBackground(enabled) {
-  return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage(
-      { type: "dtp-twitch-adblock-sync", enabled },
-      (response) => {
-        if (chrome.runtime.lastError) {
-          reject(chrome.runtime.lastError);
-          return;
-        }
+async function syncTwitchSetting(type, enabled) {
+  const response = await chrome.runtime.sendMessage({ type, enabled });
+  if (!response?.ok) {
+    throw new Error(response?.error || "Could not save Twitch setting.");
+  }
+  return response.enabled;
+}
 
-        if (!response?.ok) {
-          reject(new Error(response?.error || "Could not sync Twitch Ad Block."));
-          return;
-        }
+function mountTwitchEmotesToggle(panel, showToast) {
+  const row = document.createElement("label");
+  row.className = "branding-enable-row";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.id = "twitch-emotes-enabled";
+  input.disabled = true;
+  const label = document.createElement("span");
+  label.textContent = "Enable 7TV emotes";
+  row.append(input, label);
 
-        resolve(response.enabled);
-      }
-    );
+  const description = document.createElement("p");
+  description.className = "tool-form-desc";
+  description.textContent = "Show global and channel 7TV emotes in Twitch chat and add a picker beside Chat.";
+  panel.append(row, description);
+
+  input.addEventListener("change", async () => {
+    const enabled = input.checked;
+    input.disabled = true;
+    try {
+      input.checked = await syncTwitchSetting("dtp-twitch-emotes-sync", enabled);
+      showToast("7TV setting saved. Reload open Twitch chats.");
+    } catch (err) {
+      input.checked = await getTwitchEmotesEnabled().catch(() => !enabled);
+      showToast(err.message, true);
+    } finally {
+      input.disabled = false;
+    }
+  });
+
+  getTwitchEmotesEnabled().then((enabled) => {
+    input.checked = enabled;
+    input.disabled = false;
+  }).catch(() => {
+    description.textContent = "Could not load the 7TV setting. Reopen the popup to retry.";
   });
 }
 
@@ -35,7 +62,7 @@ export function mountTwitchAdBlockTool(container, { showToast }) {
   const desc = document.createElement("p");
   desc.className = "tool-form-desc";
   desc.textContent =
-    "Uses vaft to block live, replay, and overlay ads on Twitch. Video may go blank during an ad break if Twitch offers no clean stream. May conflict with 7TV, Purple AdBlock, or TTV-AB.";
+    "Uses vaft to block live, replay, and overlay ads on Twitch. Video may go blank during an ad break if Twitch offers no clean stream. May conflict with the official 7TV extension, Purple AdBlock, or TTV-AB.";
 
   const enableRow = document.createElement("label");
   enableRow.className = "branding-enable-row";
@@ -49,6 +76,16 @@ export function mountTwitchAdBlockTool(container, { showToast }) {
   enableLabel.textContent = "Block Twitch ads";
 
   enableRow.append(enableInput, enableLabel);
+
+  const videoRow = document.createElement("label");
+  videoRow.className = "branding-enable-row";
+  const videoInput = document.createElement("input");
+  videoInput.type = "checkbox";
+  videoInput.id = "twitch-video-catalog-play";
+  videoInput.disabled = true;
+  const videoLabel = document.createElement("span");
+  videoLabel.textContent = "Play YouTube during blank ad breaks";
+  videoRow.append(videoInput, videoLabel);
 
   const statusEl = document.createElement("p");
   statusEl.className = "tool-form-desc twitch-ad-block-status";
@@ -88,7 +125,9 @@ export function mountTwitchAdBlockTool(container, { showToast }) {
   note.textContent =
     "Ad blocking may violate Twitch ToS. Twitch Turbo is the official ad-free option.";
 
-  panel.append(desc, enableRow, statusEl, updateStatusEl, footer, note);
+  panel.append(desc, enableRow, videoRow, statusEl, updateStatusEl, footer, note);
+  mountTwitchEmotesToggle(panel, showToast);
+  const unmountCatalog = mountTwitchVideoCatalogPanel(panel, showToast);
   container.appendChild(panel);
 
   let isSaving = false;
@@ -101,12 +140,44 @@ export function mountTwitchAdBlockTool(container, { showToast }) {
       : "Disabled — reload open streams and pages with Twitch embeds to stop blocking.";
   }
 
+  const VIDEO_PLAY_KEY = "twitchVideoBreakPlayEnabled";
+
+  async function getVideoBreakPlayEnabled() {
+    const settings = await chrome.storage.local.get({ [VIDEO_PLAY_KEY]: true });
+    return settings[VIDEO_PLAY_KEY] !== false;
+  }
+
+  function setVideoBreakPlayEnabled(enabled) {
+    return chrome.storage.local.set({ [VIDEO_PLAY_KEY]: enabled });
+  }
+
+  getVideoBreakPlayEnabled().then((enabled) => {
+    videoInput.checked = enabled;
+    videoInput.disabled = false;
+  }).catch(() => {
+    videoInput.disabled = false;
+  });
+
+  videoInput.addEventListener("change", async () => {
+    const enabled = videoInput.checked;
+    videoInput.disabled = true;
+    try {
+      await setVideoBreakPlayEnabled(enabled);
+      showToast("Reload open Twitch streams to apply.");
+    } catch (err) {
+      videoInput.checked = !enabled;
+      showToast(err?.message || "Could not save the ad-break video setting.", true);
+    } finally {
+      videoInput.disabled = false;
+    }
+  });
+
   async function applyEnabled(enabled) {
     isSaving = true;
     enableInput.disabled = true;
 
     try {
-      const savedEnabled = await syncTwitchAdBlockInBackground(enabled);
+      const savedEnabled = await syncTwitchSetting("dtp-twitch-adblock-sync", enabled);
       setStatus(savedEnabled);
       showToast(savedEnabled ? "Twitch Ad Block enabled." : "Twitch Ad Block disabled.");
     } catch (err) {
@@ -173,5 +244,5 @@ export function mountTwitchAdBlockTool(container, { showToast }) {
       statusEl.textContent = "Could not load the setting. Reopen the popup to retry.";
     });
 
-  return () => {};
+  return unmountCatalog;
 }

@@ -1033,6 +1033,13 @@ body {
 }
 
 /* Twitch Ad Block */
+.twitch-video-catalog {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
 .twitch-ad-block-status {
   margin-top: 0.35rem;
 }

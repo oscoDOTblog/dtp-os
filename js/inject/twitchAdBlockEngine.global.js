@@ -5204,6 +5204,19 @@
             }
             if (data.hasAds) {
                 hideTwitchAdOverlays();
+                // The dtp-os ad-break video overlay (js/inject/twitchVideoAdBreak.global.js)
+                // reads these signals: only a break Twitch would show as an ad, not a
+                // clean backup stream.
+                try {
+                    (window.DtpTwitchAdBreakSignals || (window.DtpTwitchAdBreakSignals = []))
+                        .push({ allBackupsAdLaden: data.allBackupsAdLaden,
+                                isStrippingAdSegments: data.isStrippingAdSegments, at: Date.now() });
+                } catch {}
+            } else {
+                try {
+                    (window.DtpTwitchAdBreakSignals || (window.DtpTwitchAdBreakSignals = []))
+                        .push({ allBackupsAdLaden: false, isStrippingAdSegments: false, at: Date.now() });
+                } catch {}
             }
         }
     }
