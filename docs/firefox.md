@@ -76,7 +76,7 @@ Push to `dev`, or run the workflow manually (**Actions → Firefox dev release �
 
 1. Download the same `.xpi` on the phone.
 2. **Settings → About Firefox**, tap the Firefox logo 5 times to unlock the debug menu, go back to Settings, and use **Install extension from file**. If that option is missing on your release channel, use Firefox Nightly.
-3. Android has no new-tab override or right-click menus; the toolbar tools are under **⋮ menu → Extensions → dtp-os**.
+3. Android has no new-tab override or right-click menus; the popup opens as a tab (full tab height) under **⋮ menu → Extensions → dtp-os**. The YouTube watch-page panel is on by default and targets the desktop site, so on Android use **Request desktop site** on the YouTube tab.
 
 **Chrome** now has its own auto-updating channel: every push to `dev` also publishes an unlisted Chrome Web Store build — see [docs/chrome.md](chrome.md). Loading the repo folder unpacked or unzipping `dtp-os-chrome-<version>.zip` from a release still works, but those copies never auto-update.
 

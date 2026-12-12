@@ -11,6 +11,7 @@ import { mountTwitchAdBlockTool } from "./twitchAdBlock.js";
 import { mountApplyCopilotTool } from "./applyCopilotTool.js";
 import { mountVideodlCookiesTool } from "./videodlCookiesTool.js";
 import { mountBandcampStreamerTool } from "./bandcampStreamer.js";
+import { mountSettingsTool } from "./settingsTool.js";
 import { TOOLS } from "./toolSettings.js";
 import { getToolIconPath } from "./toolIcons.js";
 import {
@@ -34,6 +35,7 @@ const TOOL_DEFINITIONS = [
   { id: TOOLS.VIDEODL_COOKIES, label: "VideoDL Cookies", implemented: true },
   { id: TOOLS.BANDCAMP_STREAMER, label: "Bandcamp Streamer", implemented: true },
   { id: TOOLS.YOUTUBE_PLAYLIST, label: "YouTube Playlist", implemented: true },
+  { id: TOOLS.SETTINGS, label: "Settings", implemented: true },
 ];
 
 const toolListView = document.getElementById("toolListView");
@@ -62,6 +64,7 @@ const TOOL_MOUNTERS = {
   [TOOLS.TWITCH_AD_BLOCK]: mountTwitchAdBlockTool,
   [TOOLS.VIDEODL_COOKIES]: mountVideodlCookiesTool,
   [TOOLS.BANDCAMP_STREAMER]: mountBandcampStreamerTool,
+  [TOOLS.SETTINGS]: mountSettingsTool,
 };
 
 function showToast(message, isError = false) {
@@ -87,6 +90,7 @@ function showToolList() {
   toolPanelView.hidden = true;
   toolListView.hidden = false;
   hideToast();
+  updateScrollFade();
 }
 
 function showToolPanel(toolId) {
@@ -201,7 +205,23 @@ function renderToolList() {
     item.appendChild(row);
     toolList.appendChild(item);
   }
+
+  updateScrollFade();
 }
+
+// Fade the tool list's bottom edge while more rows are below the fold
+// (styled by #toolListView.has-more-below in popup.css).
+function updateScrollFade() {
+  requestAnimationFrame(() => {
+    const moreBelow =
+      toolList.scrollHeight > toolList.clientHeight &&
+      toolList.scrollTop + toolList.clientHeight < toolList.scrollHeight - 1;
+    toolListView.classList.toggle("has-more-below", moreBelow);
+  });
+}
+
+toolList.addEventListener("scroll", updateScrollFade, { passive: true });
+window.addEventListener("resize", updateScrollFade);
 
 backButton.addEventListener("click", () => {
   showToolList();

@@ -4,7 +4,8 @@ export const YOUTUBE_WATCH_PLAYLIST_KEY = "youtubeWatchPlaylistEnabled";
 
 export async function getYoutubeWatchPlaylistEnabled() {
   const settings = await chrome.storage.local.get(YOUTUBE_WATCH_PLAYLIST_KEY);
-  return settings[YOUTUBE_WATCH_PLAYLIST_KEY] === true;
+  // On by default (same pattern as emoji autocomplete / Copy Section).
+  return settings[YOUTUBE_WATCH_PLAYLIST_KEY] !== false;
 }
 
 function syncYoutubeWatchPlaylistRegistration(enabled) {

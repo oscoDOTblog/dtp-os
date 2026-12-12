@@ -36,12 +36,12 @@ Click the extension icon for the tool launcher (favorites pin tools to the top):
 
 **Colors** is listed as coming soon.
 
-To use reverse playback, open **YouTube Playlist** in the toolbar or new-tab Settings, turn on **Custom YouTube playlist panel**, and refresh any open YouTube tabs. **Reverse order** appears on desktop playlist watch pages.
+To use reverse playback, open **YouTube Playlist** in the toolbar or new-tab Settings and refresh any open YouTube tabs — **Custom YouTube playlist panel** is on by default. **Reverse order** appears on desktop playlist watch pages; on Android, use **Request desktop site** on the YouTube tab (mobile `m.youtube.com` is not supported yet).
 
 ### Other
 
 - Opera / Chromium shared start page (`chrome://startpageshared/…`) redirected to the new-tab page
-- Settings also available from the popup
+- Tool settings live inside their popup panels (Form Inject profiles, Emoji Autocomplete, Copy Section, YouTube Playlist, Bandcamp Streamer), plus a **Settings** tool for branding — important on Firefox Android, where the new-tab settings modal is unreachable
 - Wallpapers and settings stay on-device (`IndexedDB` / `chrome.storage.local`)
 
 ## Setup

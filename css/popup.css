@@ -41,6 +41,26 @@ body {
   display: none;
 }
 
+/* Firefox for Android opens the popup as a full browser tab, not a small
+   popup window. Let the page use the whole viewport when it is taller than
+   the desktop popup's 480px cap so the tool list is reachable by page scroll. */
+@media (min-height: 500px) {
+  html,
+  body {
+    height: 100%;
+    max-height: none;
+  }
+
+  .view {
+    height: 100%;
+    max-height: none;
+  }
+
+  .tool-list {
+    flex: 1;
+  }
+}
+
 .popup-header {
   padding: 0.875rem 1rem 0.5rem;
   border-bottom: 1px solid var(--hot-pink-border);
@@ -67,6 +87,47 @@ body {
 
 .tool-list-item + .tool-list-item {
   margin-top: 0.375rem;
+}
+
+/* Scroll affordance: style the scrollbar so it stays visible, and fade the
+   bottom edge while more rows are below the fold (class toggled in popup.js). */
+.tool-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 105, 180, 0.45) transparent;
+}
+
+.tool-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tool-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 105, 180, 0.45);
+  border-radius: 3px;
+}
+
+.tool-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#toolListView {
+  position: relative;
+}
+
+#toolListView::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2rem;
+  background: linear-gradient(to bottom, transparent, var(--bg) 70%);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
+#toolListView.has-more-below::after {
+  opacity: 1;
 }
 
 .tool-list-row {

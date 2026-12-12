@@ -11,7 +11,7 @@ export function createYoutubeWatchPlaylistSettingsPanel({ id, setStatus }) {
   const { field, control, setDisabled } = createCossSwitchField({
     id,
     label: "Custom YouTube playlist panel",
-    description: "Adds Reverse order on YouTube watch pages. Refresh open YouTube tabs after changing this setting.",
+    description: "Adds Reverse order on YouTube watch pages (on by default). On Android, use Request desktop site on the YouTube tab. Refresh open YouTube tabs after changing this setting.",
     async onChange(enabled) {
       setDisabled(true);
       try {
