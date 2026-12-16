@@ -1,0 +1,13 @@
+{
+  "addons": {
+    "dtp-os@dtp-os": {
+      "updates": [
+        {
+          "version": "1.2.0.21",
+          "update_link": "https://github.com/oscoDOTblog/dtp-os/releases/download/v1.2.0.21/dtp-os-1.2.0.21.xpi",
+          "update_hash": "sha256:cb6dfc8649330a3096f9e4b5ce810421f95f99db329d4e420ad2d3954aaaf34d"
+        }
+      ]
+    }
+  }
+}
