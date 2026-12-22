@@ -1,0 +1,237 @@
+:root {
+  --table: #e6ebef;
+  --sheet: #f7f9fa;
+  --rule: #c9d2da;
+  --ink: #16202b;
+  --muted: #536170;
+  --image: #3246cf;
+  --video: #b01c66;
+  --caution: #8a4b00;
+  --error: #b3261e;
+
+  color-scheme: light dark;
+  font-family: "Archivo Variable", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--table);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --table: #16202b;
+    --sheet: #1e2a37;
+    --rule: #344354;
+    --ink: #e9eef2;
+    --muted: #9dabb9;
+    --image: #9dabff;
+    --video: #ff8cc0;
+    --caution: #f0b56a;
+    --error: #ff9d94;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  cursor: default;
+}
+
+button {
+  flex: none;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 550;
+  color: var(--ink);
+  background: var(--sheet);
+}
+
+button:hover:enabled {
+  border-color: var(--ink);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--image);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.55;
+}
+
+button.primary {
+  border-color: var(--ink);
+  color: var(--table);
+  background: var(--ink);
+}
+
+button.primary:hover:enabled {
+  opacity: 0.88;
+}
+
+.error {
+  color: var(--error);
+}
+
+/* File names carry the look: narrow and light before, wide and bold after. */
+.old-name,
+.example dt {
+  font-stretch: 80%;
+  color: var(--muted);
+}
+
+.new-name {
+  font-stretch: 112%;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+
+.new-name .image {
+  color: var(--image);
+}
+
+.new-name .video {
+  color: var(--video);
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.75rem;
+  min-height: 100vh;
+  padding: 3rem clamp(2rem, 9vw, 6rem);
+}
+
+.start h1 {
+  max-width: 17em;
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.start > p {
+  margin-top: -1rem;
+  color: var(--muted);
+}
+
+.start > .error {
+  margin-top: 0;
+  color: var(--error);
+}
+
+.example dt {
+  font-size: 1.15rem;
+}
+
+.example dd {
+  margin-bottom: 0.9rem;
+  font-size: clamp(1.5rem, 4.6vw, 2.75rem);
+  line-height: 1.1;
+}
+
+.example dd:last-child {
+  margin-bottom: 0;
+}
+
+.workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.toolbar,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 1rem 1.5rem;
+}
+
+.folder {
+  min-width: 0;
+}
+
+.folder h1 {
+  font-size: 1.25rem;
+  font-weight: 620;
+  line-height: 1.25;
+}
+
+.folder h1,
+.folder p,
+.old-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder p,
+.summary {
+  color: var(--muted);
+}
+
+.summary strong {
+  font-weight: 600;
+  color: var(--caution);
+}
+
+.actions {
+  min-height: 4.5rem;
+}
+
+.message {
+  max-width: 34em;
+  padding: 2.5rem 1.5rem;
+  font-size: 1.1rem;
+}
+
+.list {
+  flex: 1;
+  overflow-y: auto;
+  border-block: 1px solid var(--rule);
+  background: var(--sheet);
+}
+
+.list ul {
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 1.2fr) 8rem;
+  gap: 1.5rem;
+  align-items: baseline;
+  padding: 0.45rem 1.5rem;
+}
+
+.list li {
+  /* Folders can hold thousands of files, so skip drawing the offscreen ones. */
+  content-visibility: auto;
+  contain-intrinsic-height: auto 2.35rem;
+  border-top: 1px solid var(--rule);
+}
+
+.list .columns {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--muted);
+  background: var(--sheet);
+}
+
+.source {
+  color: var(--muted);
+}
+
+.source.modified {
+  color: var(--caution);
+}
