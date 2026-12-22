@@ -4,8 +4,7 @@
   --rule: #c9d2da;
   --ink: #16202b;
   --muted: #536170;
-  --image: #3246cf;
-  --video: #b01c66;
+  --accent: #3246cf;
   --caution: #8a4b00;
   --error: #b3261e;
 
@@ -24,8 +23,7 @@
     --rule: #344354;
     --ink: #e9eef2;
     --muted: #9dabb9;
-    --image: #9dabff;
-    --video: #ff8cc0;
+    --accent: #9dabff;
     --caution: #f0b56a;
     --error: #ff9d94;
   }
@@ -56,7 +54,7 @@ button:hover:enabled {
 }
 
 button:focus-visible {
-  outline: 2px solid var(--image);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -91,12 +89,8 @@ button.primary:hover:enabled {
   font-variant-numeric: tabular-nums;
 }
 
-.new-name .image {
-  color: var(--image);
-}
-
-.new-name .video {
-  color: var(--video);
+.new-name .date {
+  color: var(--accent);
 }
 
 .start {

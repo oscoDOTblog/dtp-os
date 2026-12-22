@@ -5,7 +5,6 @@ import { open } from "@tauri-apps/plugin-dialog";
 type PlannedRename = {
   from: string;
   to: string;
-  kind: "image" | "video";
   dateSource: "metadata" | "fileName" | "modified";
 };
 type Plan = { renames: PlannedRename[]; alreadyNamed: number };
@@ -121,11 +120,11 @@ function Start({ error, onChoose }: { error?: string; onChoose: () => void }) {
       <dl className="example">
         <dt>DSC_0412.JPG</dt>
         <dd>
-          <NewName name="IMG_20260704_183012.JPG" kind="image" />
+          <NewName name="20260704_183012.JPG" />
         </dd>
         <dt>MVI_0413.MP4</dt>
         <dd>
-          <NewName name="VID_20260704_183145.MP4" kind="video" />
+          <NewName name="20260704_183145.MP4" />
         </dd>
       </dl>
       <button className="primary" onClick={onChoose}>
@@ -167,7 +166,7 @@ function RenameList({
         <span>Date from</span>
       </div>
       <ul>
-        {renames.map(({ from, to, kind, dateSource }) => {
+        {renames.map(({ from, to, dateSource }) => {
           const reason = reasons.get(from);
           return (
             <li className="row" key={from}>
@@ -177,7 +176,7 @@ function RenameList({
               {reason ? (
                 <span className="error">Not renamed: {reason}</span>
               ) : (
-                <NewName name={to} kind={kind} />
+                <NewName name={to} />
               )}
               <span className={`source ${dateSource}`}>
                 {DATE_SOURCE_LABELS[dateSource]}
@@ -190,11 +189,12 @@ function RenameList({
   );
 }
 
-function NewName({ name, kind }: { name: string; kind: "image" | "video" }) {
+function NewName({ name }: { name: string }) {
+  const dateLength = "YYYYMMDD".length;
   return (
     <span className="new-name">
-      <span className={kind}>{name.slice(0, 3)}</span>
-      {name.slice(3)}
+      <span className="date">{name.slice(0, dateLength)}</span>
+      {name.slice(dateLength)}
     </span>
   );
 }

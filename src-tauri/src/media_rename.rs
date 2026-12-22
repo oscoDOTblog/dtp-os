@@ -1,5 +1,4 @@
-//! Renames the photos and videos in a folder to `IMG_YYYYMMDD_HHMMSS` and
-//! `VID_YYYYMMDD_HHMMSS`.
+//! Renames the photos and videos in a folder to `YYYYMMDD_HHMMSS`.
 //!
 //! This happens in two steps so the user can check the result first: [`plan`]
 //! works out the new names without touching anything, and [`apply`] carries out
@@ -15,43 +14,15 @@ use chrono::{DateTime, Datelike, FixedOffset, Local, NaiveDateTime};
 use nom_exif::{EntryValue, Exif, ExifTag, MediaKind, MediaParser, MediaSource, TrackInfoTag};
 use serde::{Deserialize, Serialize};
 
-const IMAGE_EXTENSIONS: &[&str] = &[
-    "jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "heic", "heif", "avif", "jxl",
-    "dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2",
-];
-const VIDEO_EXTENSIONS: &[&str] = &[
+const MEDIA_EXTENSIONS: &[&str] = &[
+    // Photos
+    "jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "heic", "heif", "avif", "jxl", "dng",
+    "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", // Videos
     "mp4", "mov", "m4v", "avi", "mkv", "webm", "3gp", "3g2", "mpg", "mpeg", "mts", "m2ts", "wmv",
 ];
 
 const TIMESTAMP_FORMAT: &str = "%Y%m%d_%H%M%S";
 const TIMESTAMP_LEN: usize = "YYYYMMDD_HHMMSS".len();
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Kind {
-    Image,
-    Video,
-}
-
-impl Kind {
-    fn of(extension: &str) -> Option<Self> {
-        let extension = extension.to_ascii_lowercase();
-        if IMAGE_EXTENSIONS.contains(&extension.as_str()) {
-            Some(Self::Image)
-        } else if VIDEO_EXTENSIONS.contains(&extension.as_str()) {
-            Some(Self::Video)
-        } else {
-            None
-        }
-    }
-
-    fn prefix(self) -> &'static str {
-        match self {
-            Self::Image => "IMG_",
-            Self::Video => "VID_",
-        }
-    }
-}
 
 /// Where a file's date came from, most trustworthy first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -70,7 +41,6 @@ pub enum DateSource {
 pub struct PlannedRename {
     pub from: String,
     pub to: String,
-    pub kind: Kind,
     pub date_source: DateSource,
 }
 
@@ -122,10 +92,10 @@ pub fn plan(folder: &Path) -> io::Result<Plan> {
         let Some((stem, extension)) = name.rsplit_once('.') else {
             continue;
         };
-        let Some(kind) = Kind::of(extension) else {
+        if !is_media(extension) {
             continue;
-        };
-        if is_already_named(stem, kind) {
+        }
+        if is_already_named(stem) {
             plan.already_named += 1;
             continue;
         }
@@ -139,7 +109,7 @@ pub fn plan(folder: &Path) -> io::Result<Plan> {
             },
         };
 
-        let new_stem = format!("{}{}", kind.prefix(), date.format(TIMESTAMP_FORMAT));
+        let new_stem = date.format(TIMESTAMP_FORMAT).to_string();
         let mut to = format!("{new_stem}.{extension}");
         let mut number = 1;
         while !taken.insert(to.to_lowercase()) {
@@ -150,7 +120,6 @@ pub fn plan(folder: &Path) -> io::Result<Plan> {
         plan.renames.push(PlannedRename {
             from: name,
             to,
-            kind,
             date_source,
         });
     }
@@ -197,12 +166,13 @@ fn is_plain_file_name(name: &str) -> bool {
     )
 }
 
-/// Matches `IMG_YYYYMMDD_HHMMSS`, with an optional `_1` style number at the end.
-fn is_already_named(stem: &str, kind: Kind) -> bool {
-    let Some((timestamp, rest)) = stem
-        .strip_prefix(kind.prefix())
-        .and_then(|s| s.split_at_checked(TIMESTAMP_LEN))
-    else {
+fn is_media(extension: &str) -> bool {
+    MEDIA_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str())
+}
+
+/// Matches `YYYYMMDD_HHMMSS`, with an optional `_1` style number at the end.
+fn is_already_named(stem: &str) -> bool {
+    let Some((timestamp, rest)) = stem.split_at_checked(TIMESTAMP_LEN) else {
         return false;
     };
     let is_numbered = || {
@@ -344,7 +314,7 @@ mod tests {
             planned(&folder),
             [row(
                 "DSC_0412.JPG",
-                "IMG_20240704_183012.JPG",
+                "20240704_183012.JPG",
                 DateSource::Metadata
             )]
         );
@@ -357,7 +327,7 @@ mod tests {
             planned(&folder),
             [row(
                 "IMG_0001.MOV",
-                "VID_20240704_183012.MOV",
+                "20240704_183012.MOV",
                 DateSource::Metadata
             )]
         );
@@ -369,7 +339,7 @@ mod tests {
         let local = DateTime::parse_from_rfc3339("2024-07-05T01:30:12Z")
             .unwrap()
             .with_timezone(&Local);
-        let expected = format!("VID_{}.mp4", local.format(TIMESTAMP_FORMAT));
+        let expected = format!("{}.mp4", local.format(TIMESTAMP_FORMAT));
         assert_eq!(
             planned(&folder),
             [row("clip.mp4", &expected, DateSource::Metadata)]
@@ -390,7 +360,7 @@ mod tests {
             .set_modified(modified)
             .unwrap();
         let expected = format!(
-            "VID_{}.mp4",
+            "{}.mp4",
             DateTime::<Local>::from(modified).format(TIMESTAMP_FORMAT)
         );
         assert_eq!(
@@ -398,7 +368,7 @@ mod tests {
             [
                 row(
                     "Screenshot_20240704-183012.jpg",
-                    "IMG_20240704_183012.jpg",
+                    "20240704_183012.jpg",
                     DateSource::FileName
                 ),
                 row("clip.mp4", &expected, DateSource::Modified),
@@ -418,9 +388,9 @@ mod tests {
         assert_eq!(
             names_in(&folder),
             [
-                "IMG_20240704_183012.jpg",
-                "IMG_20240704_183012_1.JPG",
-                "IMG_20240704_183012_2.jpg"
+                "20240704_183012.jpg",
+                "20240704_183012_1.JPG",
+                "20240704_183012_2.jpg"
             ]
         );
     }
@@ -441,14 +411,14 @@ mod tests {
     #[test]
     fn new_files_do_not_displace_renamed_ones() {
         let folder = folder_with(&[
-            ("photo_without_exif.jpg", "IMG_20240704_183012.jpg"),
+            ("photo_without_exif.jpg", "20240704_183012.jpg"),
             ("photo_with_exif.jpg", "new.jpg"),
         ]);
         assert_eq!(
             planned(&folder),
             [row(
                 "new.jpg",
-                "IMG_20240704_183012_1.jpg",
+                "20240704_183012_1.jpg",
                 DateSource::Metadata
             )]
         );
@@ -500,14 +470,32 @@ mod tests {
     }
 
     #[test]
+    fn older_prefixed_names_lose_the_prefix() {
+        let folder = folder_with(&[
+            ("photo_without_exif.jpg", "IMG_20240704_183012.jpg"),
+            ("photo_without_exif.jpg", "IMG_20240704_183012_1.jpg"),
+            ("video_without_date.mp4", "VID_20240704_183145.mp4"),
+        ]);
+        assert!(apply_plan(&folder).is_empty());
+        assert_eq!(
+            names_in(&folder),
+            [
+                "20240704_183012.jpg",
+                "20240704_183012_1.jpg",
+                "20240704_183145.mp4"
+            ]
+        );
+    }
+
+    #[test]
     fn recognises_only_correct_names_as_already_done() {
-        assert!(is_already_named("IMG_20240704_183012", Kind::Image));
-        assert!(is_already_named("IMG_20240704_183012_12", Kind::Image));
-        assert!(!is_already_named("IMG_20240704_183012", Kind::Video));
-        assert!(!is_already_named("IMG_20241304_183012", Kind::Image));
-        assert!(!is_already_named("IMG_20240704_183012_", Kind::Image));
-        assert!(!is_already_named("IMG_20240704_183012123", Kind::Image));
-        assert!(!is_already_named("IMG_0412", Kind::Image));
-        assert!(!is_already_named("IMG_日本語の写真です", Kind::Image));
+        assert!(is_already_named("20240704_183012"));
+        assert!(is_already_named("20240704_183012_12"));
+        assert!(!is_already_named("IMG_20240704_183012"));
+        assert!(!is_already_named("20241304_183012"));
+        assert!(!is_already_named("20240704_183012_"));
+        assert!(!is_already_named("20240704_183012123"));
+        assert!(!is_already_named("20240704"));
+        assert!(!is_already_named("日本語の写真です"));
     }
 }
