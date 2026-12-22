@@ -13,10 +13,12 @@
     "windows": [
       {
         "title": "dtp-os",
-        "width": 960,
-        "height": 680,
+        "width": 1000,
+        "height": 720,
         "minWidth": 640,
-        "minHeight": 420
+        "minHeight": 560,
+        "theme": "Dark",
+        "backgroundColor": "#0d0d0e"
       }
     ],
     "security": {
